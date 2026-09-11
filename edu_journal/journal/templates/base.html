@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Электронный журнал{% endblock %}</title>
+    {% load static %}
+    <link href="{% static 'journal/css/styles.css' %}" rel="stylesheet">
+</head>
+<body>
+    <nav>
+        <ul>
+            {% for item in menu %}
+            <li><a href="{% url item.url %}">{{ item.title }}</a></li>
+            {% empty %}
+            <li><a href="{% url 'home' %}">Главная</a></li>
+            <li><a href="{% url 'about' %}">О системе</a></li>
+            <li><a href="{% url 'contacts' %}">Контакты</a></li>
+            {% endfor %}
+
+            {% if not user.is_authenticated %}
+            <li><a href="{% url 'register' %}">Регистрация</a></li>
+            {% endif %}
+
+            {% if user.is_staff %}
+            <li><a href="{% url 'attendance_add' %}">Отметить посещаемость</a></li>
+            {% endif %}
+            {% if user.is_authenticated %}
+            <li><span>{{ user.username }}</span></li>
+            <li>
+                <form method="post" action="{% url 'logout' %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" style="background:none;border:none;cursor:pointer;color:blue;font-size:inherit;">Выход</button>
+                </form>
+            </li>
+            {% else %}
+            <li><a href="{% url 'login' %}">Вход</a></li>
+            <li><a href="{% url 'register' %}">Регистрация</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+    <main class="content">
+        {% block content %}{% endblock %}
+    </main>
+<footer class="site-footer">
+    <p>&copy; 2026 Электронный журнал</p>
+</footer>
+</body>
+</html>
+
