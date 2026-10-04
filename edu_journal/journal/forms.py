@@ -14,7 +14,7 @@ class RegisterForm(UserCreationForm):
 
     class Meta(UserCreationForm.Meta):
         model = User
-        fields = ('username', 'email', 'group')
+        fields = ('username', 'email')
 class AttendanceForm(forms.ModelForm):
     class Meta:
         model = Attendance

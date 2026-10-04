@@ -43,6 +43,7 @@ def register(request):
 def is_teacher(user):
     return user.is_authenticated and user.is_staff
 
+@login_required
 @user_passes_test(is_teacher)
 def add_attendance(request):
     if request.method == 'POST':
