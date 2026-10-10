@@ -9,7 +9,6 @@ def index(request):
     menu = [
         {'title': 'Главная', 'url': 'home'},
         {'title': 'О системе', 'url': 'about'},
-        {'title': 'Контакты', 'url': 'contacts'},
     ]
     context = {
         'welcome': 'Добро пожаловать в систему!',
@@ -19,8 +18,6 @@ def index(request):
 def about(request):
     return render(request, 'journal/about.html')
 
-def contacts(request):
-    return render(request, 'journal/contacts.html')
 
 def register(request):
     if request.user.is_authenticated:

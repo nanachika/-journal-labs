@@ -2,7 +2,6 @@ from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 class User(AbstractUser):
-    """Пользователь электронного журнала."""
     def __str__(self):
         return self.get_full_name() or self.username
 class Group(models.Model):
