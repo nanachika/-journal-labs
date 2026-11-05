@@ -23,8 +23,10 @@ class Teacher(models.Model):
     class Meta:
         verbose_name = 'Преподаватель'
         verbose_name_plural = 'Преподаватели'
-        def __str__(self):
-            return self.name
+
+    def __str__(self): 
+        return self.name
+
 
 
 class Group(models.Model):

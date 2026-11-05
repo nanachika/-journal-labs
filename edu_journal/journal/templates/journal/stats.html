@@ -1,5 +1,7 @@
 {% extends 'base.html' %}
+
 {% block title %}Статистика посещаемости{% endblock %}
+
 {% block content %}
     <h1>Статистика посещаемости по студентам</h1>
     <table>
@@ -9,26 +11,26 @@
                 <th>Всего отметок</th><th>Присутствия</th>
                 <th>Пропуски</th><th>Посещаемость</th>
             </tr>
-    </thead>
-    <tbody>
-    {% for student in stats %}
-        <tr>
-            <td>{{ student.name }}</td>
-            <td>{{ student.group.name }}</td>
-            <td>{{ student.total }}</td>
-            <td>{{ student.attended }}</td>
-            <td>{{ student.absences }}</td>
-            <td>
-            {% if student.total %}
-                {{ student.attendance_percent|floatformat:1 }}%
-            {% else %}
-                -
-            {% endif %}
-            </td>
-        </tr>
-    {% empty %}
-        <tr><td colspan="6">Студентов пока нет.</td></tr>
-    {% endfor %}
-     </tbody>
+        </thead>
+        <tbody>
+            {% for student in stats %}
+                <tr>
+                    <td>{{ student.name }}</td>
+                    <td>{{ student.group.name }}</td>
+                    <td>{{ student.total }}</td>
+                    <td>{{ student.attended }}</td>
+                    <td>{{ student.absences }}</td>
+                    <td>
+                        {% if student.total %}
+                            {{ student.attendance_percent|floatformat:1 }}%
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6">Студентов пока нет.</td></tr>
+            {% endfor %}
+        </tbody>
     </table>
 {% endblock %}

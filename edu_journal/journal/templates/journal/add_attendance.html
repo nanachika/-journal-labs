@@ -1,28 +1,12 @@
 {% extends 'base.html' %}
+
 {% block title %}Добавить посещаемость{% endblock %}
+
 {% block content %}
     <h1>Добавить отметку посещаемости</h1>
     <form method="post">
         {% csrf_token %}
-
-        {% if form.non_field_errors %}
-            <div style="color: #d9534f; background-color: #fdf7f7; border: 1px solid #d9534f; padding: 10px; margin-bottom: 15px; border-radius: 4px;">
-                {{ form.non_field_errors }}
-            </div>
-        {% endif %}
-
-        {% for field in form %}
-            <div style="margin-bottom: 12px;">
-                {{ field.label_tag }}
-                <div>{{ field }}</div>
-                {% if field.errors %}
-                    <div style="color: red; font-size: 0.85em;">
-                        {{ field.errors }}
-                    </div>
-                {% endif %}
-            </div>
-        {% endfor %}
-
+        {{ form.as_p }}
         <button type="submit">Добавить</button>
     </form>
 {% endblock %}
