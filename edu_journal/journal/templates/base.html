@@ -9,7 +9,6 @@
 <body>
     <nav>
         <ul>
-            <!-- ИСПРАВЛЕНО: Обращение к переменной внутри тега url пишется без лишних оберток -->
             {% for item in menu %}
                 <li><a href="{% url item.url %}">{{ item.title }}</a></li>
             {% empty %}
@@ -19,9 +18,19 @@
 
             {% if user.is_authenticated %}
                 <li><a href="{% url 'attendance_list' %}">Журнал</a></li>
-                {% if user.is_staff %}
-                    <li><a href="{% url 'attendance_add' %}">Отметить посещаемость</a></li>
+                
+                {% if user.is_student and not user.is_teacher %}
+                    <li><a href="{% url 'profile' %}">Мой профиль</a></li>
+                    <li><a href="{% url 'my_attendance' %}">Моя посещаемость</a></li>
                 {% endif %}
+
+                {% if user.is_teacher %}
+                    <li><a href="{% url 'teacher_panel' %}">Панель преподавателя</a></li>
+                    <li><a href="{% url 'attendance_add' %}">Отметить посещаемость</a></li>
+                    <li><a href="{% url 'attendance_stats' %}">Статистика</a></li>
+                    <li><a href="{% url 'group_stats' %}">Статистика по группам</a></li>
+                {% endif %}
+                
                 <li><strong>{{ user.username }}</strong></li>
                 <li>
                     <form method="post" action="{% url 'logout' %}" style="display:inline;">

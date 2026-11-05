@@ -19,4 +19,12 @@ urlpatterns = [
     path('attendance/', views.attendance_list, name='attendance_list'),
     path('attendance/add/', views.add_attendance, name='attendance_add'),
     path('contacts/', views.contacts, name='contacts'),
+    path('profile/', views.profile, name='profile'),
+    path('my-attendance/', views.my_attendance, name='my_attendance'),
+    path('teacher-panel/', views.teacher_panel, name='teacher_panel'),
+    path('attendance/stats/', views.attendance_stats,
+        name='attendance_stats'),
+    path('attendance/groups/', views.group_stats, name='group_stats'),
+
+
 ]
