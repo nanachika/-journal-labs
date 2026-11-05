@@ -9,6 +9,7 @@
 <body>
     <nav>
         <ul>
+            <!-- ИСПРАВЛЕНО: Обращение к переменной внутри тега url пишется без лишних оберток -->
             {% for item in menu %}
                 <li><a href="{% url item.url %}">{{ item.title }}</a></li>
             {% empty %}
@@ -42,4 +43,3 @@
 </footer>
 </body>
 </html>
-
