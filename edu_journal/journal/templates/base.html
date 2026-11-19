@@ -14,6 +14,7 @@
             {% empty %}
                 <li><a href="{% url 'home' %}">Главная</a></li>
                 <li><a href="{% url 'about' %}">О системе</a></li>
+                <li><a href="{% url 'contacts' %}">Контакты</a></li>
             {% endfor %}
 
             {% if user.is_authenticated %}

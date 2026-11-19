@@ -46,6 +46,10 @@ class AttendanceAdmin(admin.ModelAdmin):
     def mark_as_present(self, request, queryset):
         count = queryset.update(present=True)
         self.message_user(request, f'Обновлено записей: {count}')
+    def get_readonly_fields(self, request, obj=None):
+        if obj:
+            return ('student', 'date')
+        return ()
 
 admin.site.site_header = 'Электронный журнал - Администрирование'
 admin.site.index_title = 'Административная панель'

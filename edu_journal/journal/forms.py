@@ -22,3 +22,12 @@ class AttendanceForm(forms.ModelForm):
         widgets = {
         'date': forms.DateInput(attrs={'type': 'date'}),
         }
+class PeriodForm(forms.Form):
+    start_date = forms.DateField(label='Начало', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
+    end_date = forms.DateField(label='Конец', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
+
+    def clean(self):
+        data = super().clean()
+        if data.get('start_date') and data.get('end_date') and data['start_date'] > data['end_date']:
+            raise forms.ValidationError('Дата начала больше даты окончания!')
+        return data

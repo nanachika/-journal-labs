@@ -1,12 +1,10 @@
 from django.contrib.auth import login
-from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import redirect, render
-from .forms import AttendanceForm, RegisterForm
+from .forms import AttendanceForm, RegisterForm, PeriodForm
 from .models import Attendance, Group, Student
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q
-from .models import Student
 from .decorators import teacher_required
 
 menu = [
@@ -65,8 +63,11 @@ def add_attendance(request):
         {'form': form, 'menu': menu},
     )
 
+@login_required
 def attendance_list(request):
     attendances = Attendance.objects.select_related('student', 'student__group')
+    if not request.user.is_teacher():
+        attendances = attendances.filter(student__user_profile=request.user)
     return render(
         request, 
         'journal/attendance_list.html', 
@@ -83,7 +84,7 @@ def profile(request):
     return render(
         request,
         'journal/profile.html',
-        {'student': student},
+        {'student': student,'menu': menu},
     )
 
 
@@ -91,18 +92,18 @@ def profile(request):
 
 @login_required
 def my_attendance(request):
+    if request.user.is_teacher():
+        return redirect('home')
     if not request.user.is_student():
-        raise PermissionDenied  # Если это преподаватель или юзер без профиля — 403
+        raise PermissionDenied
     
     student_profile = request.user.student_profile
     attendances = Attendance.objects.filter(student=student_profile).order_by('-date')
-    
     return render(
         request, 
         'journal/my_attendance.html', 
         {'attendances': attendances, 'menu': menu}
     )
-
 @teacher_required
 def teacher_panel(request):
     return render(
@@ -113,28 +114,35 @@ def teacher_panel(request):
 
 @teacher_required
 def attendance_stats(request):
+    form = PeriodForm(request.GET or None)
+    if not form.is_valid():
+        return render(request, 'journal/stats.html', {'stats': None, 'form': form, 'menu': menu})
+
+    start = form.cleaned_data.get('start_date')
+    end = form.cleaned_data.get('end_date')
+
+    cond = {}
+    if start:
+        cond['attendance__date__gte'] = start
+    if end:
+        cond['attendance__date__lte'] = end
+
     stats = (
         Student.objects.select_related('group')
         .annotate(
-            total=Count('attendance'),
-            attended=Count(
-                'attendance',
-                filter=Q(attendance__present=True),
-            ),
-            absences=Count(
-                'attendance',
-                filter=Q(attendance__present=False),
-            ),
+            total=Count('attendance', filter=Q(**cond)),
+            attended=Count('attendance', filter=Q(attendance__present=True, **cond)),
+            absences=Count('attendance', filter=Q(attendance__present=False, **cond)),
         )
+        # .filter(absences__gt=1)
         .order_by('-absences', 'name', 'pk')
     )
     for student in stats:
-        student.attendance_percent = (
-            student.attended * 100 / student.total
-            if student.total else None
-        )
-    return render(request, 'journal/stats.html', {'stats': stats})
-
+            if student.total: #type:ignore
+                student.attendance_percent = student.attended * 100 / student.total #type:ignore
+            else:
+                student.attendance_percent = None #type:ignore
+    return render(request, 'journal/stats.html', {'stats': stats, 'form': form, 'menu': menu})
 @teacher_required
 def group_stats(request):
     groups = (
