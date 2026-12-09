@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}Студенты с пропусками > 5{% endblock %}
+
+{% block content %}
+  <h1>Студенты с числом пропусков больше 5</h1>
+
+  <p>
+    Сортировка:
+    <a href="?sort=absences">По убыванию пропусков</a> |
+    <a href="?sort=name">По имени</a>
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Студент</th>
+        <th>Группа</th>
+        <th>Всего отметок</th>
+        <th>Присутствия</th>
+        <th>Пропуски</th>
+        <th>Посещаемость</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for student in stats %}
+        <tr>
+          <td>{{ student.name }}</td>
+          <td>{{ student.group.name }}</td>
+          <td>{{ student.total }}</td>
+          <td>{{ student.attended }}</td>
+          <td>{{ student.absences }}</td>
+          <td>
+            {% if student.total %}
+              {{ student.attendance_percent|floatformat:1 }}%
+            {% else %}
+              -
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6">Студентов с более чем 5 пропусками нет.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

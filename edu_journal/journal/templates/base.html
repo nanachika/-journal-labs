@@ -19,7 +19,7 @@
 
             {% if user.is_authenticated %}
                 <li><a href="{% url 'attendance_list' %}">Журнал</a></li>
-                
+
                 {% if user.is_student and not user.is_teacher %}
                     <li><a href="{% url 'profile' %}">Мой профиль</a></li>
                     <li><a href="{% url 'my_attendance' %}">Моя посещаемость</a></li>
@@ -30,13 +30,14 @@
                     <li><a href="{% url 'attendance_add' %}">Отметить посещаемость</a></li>
                     <li><a href="{% url 'attendance_stats' %}">Статистика</a></li>
                     <li><a href="{% url 'group_stats' %}">Статистика по группам</a></li>
+                    <li><a href="{% url 'high_absences' %}">Пропуски &gt; 5</a></li>
                 {% endif %}
-                
+
                 <li><strong>{{ user.username }}</strong></li>
                 <li>
-                    <form method="post" action="{% url 'logout' %}" style="display:inline;">
+                    <form method="post" action="{% url 'logout' %}" style="display: inline;">
                         {% csrf_token %}
-                        <button type="submit" style="background:none; border:none; cursor:pointer; color:#0066cc; font-size:inherit; padding:0; text-decoration:underline;">Выход</button>
+                        <button type="submit">Выход</button>
                     </form>
                 </li>
             {% else %}
@@ -45,11 +46,13 @@
             {% endif %}
         </ul>
     </nav>
+
     <main class="content">
         {% block content %}{% endblock %}
     </main>
-<footer class="site-footer">
-    <p>&copy; 2026 Электронный журнал</p>
-</footer>
+
+    <footer style="text-align: center; margin-top: 20px; color: #666;">
+        © 2026 Электронный журнал
+    </footer>
 </body>
 </html>

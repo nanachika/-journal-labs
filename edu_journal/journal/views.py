@@ -114,35 +114,55 @@ def teacher_panel(request):
 
 @teacher_required
 def attendance_stats(request):
-    form = PeriodForm(request.GET or None)
-    if not form.is_valid():
-        return render(request, 'journal/stats.html', {'stats': None, 'form': form, 'menu': menu})
+    stats = (
+        Student.objects.select_related('group')
+        .annotate(
+            total=Count('attendance'),
+            attended=Count(
+                'attendance',
+                filter=Q(attendance__present=True),
+            ),
+            absences=Count(
+                'attendance',
+                filter=Q(attendance__present=False),
+            ),
+        )
+        .order_by('-absences', 'name', 'pk')
+    )
 
-    start = form.cleaned_data.get('start_date')
-    end = form.cleaned_data.get('end_date')
+    for student in stats:
+        student.attendance_percent = (  # type: ignore
+            student.attended * 100 / student.total  # type: ignore
+            if student.total else None  # type: ignore
+        )
 
-    cond = {}
-    if start:
-        cond['attendance__date__gte'] = start
-    if end:
-        cond['attendance__date__lte'] = end
+    return render(request, 'journal/stats.html', {'stats': stats, 'menu': menu})
+
+@teacher_required
+def high_absences(request):
+    sort = request.GET.get('sort', 'absences')
+    order = ('name', 'pk') if sort == 'name' else ('-absences', 'name', 'pk')
 
     stats = (
         Student.objects.select_related('group')
         .annotate(
-            total=Count('attendance', filter=Q(**cond)),
-            attended=Count('attendance', filter=Q(attendance__present=True, **cond)),
-            absences=Count('attendance', filter=Q(attendance__present=False, **cond)),
+            total=Count('attendance'),
+            attended=Count('attendance', filter=Q(attendance__present=True)),
+            absences=Count('attendance', filter=Q(attendance__present=False)),
         )
-        # .filter(absences__gt=1)
-        .order_by('-absences', 'name', 'pk')
+        .filter(absences__gt=5)
+        .order_by(*order)
     )
+
     for student in stats:
-            if student.total: #type:ignore
-                student.attendance_percent = student.attended * 100 / student.total #type:ignore
-            else:
-                student.attendance_percent = None #type:ignore
-    return render(request, 'journal/stats.html', {'stats': stats, 'form': form, 'menu': menu})
+        student.attendance_percent = student.attended * 100 / student.total if student.total else None  # type: ignore
+
+    return render(
+        request,
+        'journal/high_absences.html',
+        {'stats': stats, 'sort': sort, 'menu': menu},
+    )
+
 @teacher_required
 def group_stats(request):
     groups = (

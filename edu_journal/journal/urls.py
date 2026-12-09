@@ -25,6 +25,8 @@ urlpatterns = [
     path('attendance/stats/', views.attendance_stats,
         name='attendance_stats'),
     path('attendance/groups/', views.group_stats, name='group_stats'),
+    path('attendance/high-absences/', views.high_absences, name='high_absences'),
+
 
 
 ]
