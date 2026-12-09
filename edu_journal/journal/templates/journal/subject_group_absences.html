@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Пропуски по дисциплинам и группам{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Отчёт по пропускам в разрезе дисциплин и групп</h1>
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Дисциплина</th>
+                <th>Группа</th>
+                <th>Занятий (уник.)</th>
+                <th>Присутствий</th>
+                <th>Пропусков</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in report %}
+                <tr>
+                    <td>{{ row.subject__name }}</td>
+                    <td>{{ row.group__name }}</td>
+                    <td>{{ row.lessons_count }}</td>
+                    <td>{{ row.presents_count }}</td>
+                    <td>{{ row.absences_count }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5">Данных по занятиям пока нет.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

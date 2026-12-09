@@ -4,36 +4,68 @@
 
 {% block content %}
   <h1>Статистика посещаемости по студентам</h1>
-  <table>
-    <thead>
-      <tr>
-        <th>Студент</th>
-        <th>Группа</th>
-        <th>Всего отметок</th>
-        <th>Присутствия</th>
-        <th>Пропуски</th>
-        <th>Посещаемость</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for student in stats %}
+
+  <form method="get" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-auto">
+        {{ period_form.start_date.label_tag }}
+        {{ period_form.start_date }}
+      </div>
+      <div class="col-auto">
+        {{ period_form.end_date.label_tag }}
+        {{ period_form.end_date }}
+        {% if period_form.end_date.errors %}
+          <div class="text-danger small">{{ period_form.end_date.errors }}</div>
+        {% endif %}
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-primary btn-sm">Показать</button>
+        <a href="{% url 'attendance_stats' %}" class="btn btn-outline-secondary btn-sm">Сбросить</a>
+      </div>
+    </div>
+    {% if period_form.non_field_errors %}
+      <div class="alert alert-danger mt-2 mb-0">{{ period_form.non_field_errors }}</div>
+    {% endif %}
+  </form>
+
+  {% if not period_form.errors %}
+  <div class="table-responsive">
+    <table class="table table-striped align-middle">
+      <thead>
         <tr>
-          <td>{{ student.name }}</td>
-          <td>{{ student.group.name }}</td>
-          <td>{{ student.total }}</td>
-          <td>{{ student.attended }}</td>
-          <td>{{ student.absences }}</td>
-          <td>
-            {% if student.total %}
-              {{ student.attendance_percent|floatformat:1 }}%
-            {% else %}
-              -
-            {% endif %}
-          </td>
+          <th>Студент</th>
+          <th>Группа</th>
+          <th>Всего отметок</th>
+          <th>Присутствия</th>
+          <th>Пропуски</th>
+          <th>Посещаемость</th>
         </tr>
-      {% empty %}
-        <tr><td colspan="6">Студентов пока нет.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        {% for student in stats %}
+          <tr>
+            <td>{{ student.name }}</td>
+            <td>{{ student.group.name }}</td>
+            <td>{{ student.total }}</td>
+            <td>{{ student.attended }}</td>
+            <td>{{ student.absences }}</td>
+            <td>
+              {% if student.total %}
+                {{ student.attendance_percent|floatformat:1 }}%
+              {% else %}
+                -
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6">Студентов пока нет.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="text-muted small">
+    Посещаемость считается по внесённым отметкам: присутствия × 100 / (присутствия + пропуски).
+    Для студента без отметок процент не выводится.
+  </p>
+  {% endif %}
 {% endblock %}

@@ -6,6 +6,14 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q
 from .decorators import teacher_required
+import csv
+from django.core.paginator import Paginator
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
+from .decorators import student_required
+from .forms import LessonAttendanceForm, LessonFilterForm
+from .models import Lesson
+
 
 menu = [
     {'title': 'Главная', 'url': 'home'},
@@ -114,21 +122,33 @@ def teacher_panel(request):
 
 @teacher_required
 def attendance_stats(request):
-    stats = (
-        Student.objects.select_related('group')
-        .annotate(
-            total=Count('attendance'),
+    period_form = PeriodForm(request.GET)
+    stats = Student.objects.select_related('group')
+
+    if period_form.is_valid():
+        start_date = period_form.cleaned_data.get('start_date')
+        end_date = period_form.cleaned_data.get('end_date')
+
+        date_filter = Q()
+        if start_date:
+            date_filter &= Q(attendance__date__gte=start_date)
+        if end_date:
+            date_filter &= Q(attendance__date__lte=end_date)
+
+        stats = stats.annotate(
+            total=Count('attendance', filter=date_filter),
             attended=Count(
                 'attendance',
-                filter=Q(attendance__present=True),
+                filter=date_filter & Q(attendance__present=True),
             ),
             absences=Count(
                 'attendance',
-                filter=Q(attendance__present=False),
+                filter=date_filter & Q(attendance__present=False),
             ),
-        )
-        .order_by('-absences', 'name', 'pk')
-    )
+        ).order_by('-absences', 'name', 'pk')
+    else:
+        # При ошибках валидации периода результаты не выводим.
+        stats = stats.none()
 
     for student in stats:
         student.attendance_percent = (  # type: ignore
@@ -136,7 +156,11 @@ def attendance_stats(request):
             if student.total else None  # type: ignore
         )
 
-    return render(request, 'journal/stats.html', {'stats': stats, 'menu': menu})
+    return render(
+        request,
+        'journal/stats.html',
+        {'stats': stats, 'period_form': period_form, 'menu': menu},
+    )
 
 @teacher_required
 def high_absences(request):
@@ -180,3 +204,114 @@ def group_stats(request):
         'journal/group_stats.html', 
         {'group_stats': groups, 'menu': menu}
     )
+@teacher_required
+def teacher_groups(request):
+    teacher = request.user.teacher_profile
+    groups = Group.objects.filter(lessons__teacher=teacher).distinct().order_by('name', 'pk')
+    page_obj = Paginator(groups, 10).get_page(request.GET.get('page'))
+    return render(request, 'journal/teacher_groups.html', {'page_obj': page_obj, 'menu': menu})
+
+@teacher_required
+def teacher_group_students(request, group_id):
+    teacher = request.user.teacher_profile
+    allowed = Group.objects.filter(lessons__teacher=teacher).distinct()
+    group = get_object_or_404(allowed, pk=group_id)
+    students = Student.objects.filter(group=group).select_related('user_profile').order_by('name', 'pk')
+    page_obj = Paginator(students, 20).get_page(request.GET.get('page'))
+    return render(request, 'journal/teacher_group_students.html', {'group': group, 'page_obj': page_obj, 'menu': menu})
+
+@teacher_required
+def teacher_lessons(request):
+    teacher = request.user.teacher_profile
+    lessons = (
+        Lesson.objects.filter(teacher=teacher)
+        .select_related('group', 'subject', 'lesson_type', 'period')
+        .order_by('-date', 'pk')
+    )
+    filter_form = LessonFilterForm(request.GET, teacher=teacher)
+    if filter_form.is_valid():
+        if filter_form.cleaned_data.get('subject'):
+            lessons = lessons.filter(subject=filter_form.cleaned_data['subject'])
+        if filter_form.cleaned_data.get('period'):
+            lessons = lessons.filter(period=filter_form.cleaned_data['period'])
+
+    page_obj = Paginator(lessons, 15).get_page(request.GET.get('page'))
+    return render(request, 'journal/teacher_lessons.html', {'page_obj': page_obj, 'filter_form': filter_form, 'menu': menu})
+
+@teacher_required
+def teacher_lesson_attendance(request, lesson_id):
+    teacher = request.user.teacher_profile
+    lesson = get_object_or_404(Lesson.objects.select_related('group', 'subject'), pk=lesson_id, teacher=teacher)
+    records = Attendance.objects.filter(lesson=lesson).select_related('student', 'status').order_by('student__name', 'pk')
+    page_obj = Paginator(records, 30).get_page(request.GET.get('page'))
+    return render(request, 'journal/teacher_lesson_attendance.html', {'lesson': lesson, 'page_obj': page_obj, 'menu': menu})
+
+@teacher_required
+def teacher_lesson_attendance_add(request, lesson_id):
+    teacher = request.user.teacher_profile
+    lesson = get_object_or_404(Lesson.objects.select_related('group', 'subject'), pk=lesson_id, teacher=teacher)
+    if request.method == 'POST':
+        form = LessonAttendanceForm(request.POST, lesson=lesson)
+        if form.is_valid():
+            record = form.save(commit=False)
+            record.lesson = lesson
+            record.date = lesson.date
+            record.changed_by = request.user
+            record.save()
+            return redirect('teacher_lesson_attendance', lesson_id=lesson.pk)
+    else:
+        form = LessonAttendanceForm(lesson=lesson)
+    return render(request, 'journal/teacher_lesson_attendance_add.html', {'lesson': lesson, 'form': form, 'menu': menu})
+
+@teacher_required
+def subject_group_absences(request):
+    teacher = request.user.teacher_profile
+    report = (
+        Lesson.objects.filter(teacher=teacher)
+        .values('subject__name', 'group__name')
+        .annotate(
+            lessons_count=Count('id', distinct=True),
+            absences_count=Count('attendance_records', filter=Q(attendance_records__present=False)),
+            presents_count=Count('attendance_records', filter=Q(attendance_records__present=True)),
+        )
+        .order_by('subject__name', 'group__name')
+    )
+    return render(request, 'journal/subject_group_absences.html', {'report': report, 'menu': menu})
+
+@teacher_required
+def export_attendance_csv(request):
+    teacher = request.user.teacher_profile
+    records = (
+        Attendance.objects.filter(lesson__teacher=teacher)
+        .select_related('student', 'student__group', 'lesson__subject', 'status')
+        .order_by('-date', 'student__name', 'pk')
+    )
+    response = HttpResponse(content_type='text/csv; charset=utf-8-sig')
+    response['Content-Disposition'] = 'attachment; filename="attendance_export.csv"'
+
+    def clean_cell(val):
+        text = '' if val is None else str(val)
+        return "'" + text if text.startswith(('=', '+', '-', '@')) else text
+
+    writer = csv.writer(response, delimiter=';')
+    writer.writerow(['Дата', 'Дисциплина', 'Группа', 'Студент', 'Присутствовал', 'Уточнённый статус'])
+    for r in records:
+        writer.writerow([
+            clean_cell(r.date.strftime('%d.%m.%Y')),
+            clean_cell(r.lesson.subject.name if r.lesson else 'Архивная запись'),
+            clean_cell(r.student.group.name),
+            clean_cell(r.student.name),
+            clean_cell('Да' if r.present else 'Нет'),
+            clean_cell(r.status.name if r.status else '-'),
+        ])
+    return response
+
+@student_required
+def student_attendance(request):
+    records = (
+        Attendance.objects.filter(student__user_profile=request.user)
+        .select_related('lesson__subject', 'status')
+        .order_by('-date', '-pk')
+    )
+    page_obj = Paginator(records, 15).get_page(request.GET.get('page'))
+    return render(request, 'journal/student_attendance.html', {'page_obj': page_obj, 'menu': menu})

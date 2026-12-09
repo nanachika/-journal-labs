@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Отметить посещаемость{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Отметка: {{ lesson.subject.name }} ({{ lesson.group.name }}, {{ lesson.date|date:'d.m.Y' }})</h1>
+<form method="post" class="card p-3">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div>
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+        <a href="{% url 'teacher_lesson_attendance' lesson.pk %}" class="btn btn-secondary">Отмена</a>
+    </div>
+</form>
+{% endblock %}

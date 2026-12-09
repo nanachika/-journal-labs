@@ -26,6 +26,15 @@ urlpatterns = [
         name='attendance_stats'),
     path('attendance/groups/', views.group_stats, name='group_stats'),
     path('attendance/high-absences/', views.high_absences, name='high_absences'),
+    path('teacher/groups/', views.teacher_groups, name='teacher_groups'),
+    path('teacher/groups/<int:group_id>/students/', views.teacher_group_students, name='teacher_group_students'),
+    path('teacher/lessons/', views.teacher_lessons, name='teacher_lessons'),
+    path('teacher/lessons/<int:lesson_id>/attendance/', views.teacher_lesson_attendance, name='teacher_lesson_attendance'),
+    path('teacher/lessons/<int:lesson_id>/attendance/add/', views.teacher_lesson_attendance_add, name='teacher_lesson_attendance_add'),
+    path('teacher/reports/subjects/', views.subject_group_absences, name='subject_group_absences'),
+    path('teacher/export/csv/', views.export_attendance_csv, name='export_attendance_csv'),
+    path('student/attendance/', views.student_attendance, name='student_attendance'),
+
 
 
 
