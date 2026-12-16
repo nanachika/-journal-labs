@@ -4,8 +4,20 @@ from urllib.error import URLError
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
+from django.urls import reverse
 
 from .models import Attendance, Group, Lesson, Student, Subject, Teacher
+
+
+class LoginRedirectTests(TestCase):
+    def test_authenticated_user_is_redirected_from_login_to_home(self):
+        user_model = get_user_model()
+        user_model.objects.create_user(username='logged_in', password='test-password')
+        self.client.login(username='logged_in', password='test-password')
+
+        response = self.client.get(reverse('login'))
+
+        self.assertRedirects(response, reverse('home'))
 
 
 class ApiWomenPageTests(TestCase):

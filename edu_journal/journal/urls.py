@@ -1,6 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 from . import views
+from .forms import LoginForm
 
 urlpatterns = [
     path('', views.index, name='home'),
@@ -8,7 +9,11 @@ urlpatterns = [
     path('accounts/register/', views.register, name='register'),
     path(
         'accounts/login/',
-        auth_views.LoginView.as_view(template_name='journal/login.html'),
+        auth_views.LoginView.as_view(
+            template_name='journal/login.html',
+            authentication_form=LoginForm,
+            redirect_authenticated_user=True,
+        ),
         name='login',
     ),
     path(
