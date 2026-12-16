@@ -30,11 +30,13 @@
                         <li class="nav-item"><a class="nav-link" href="{% url 'about' %}">О системе</a></li>
                         <li class="nav-item"><a class="nav-link" href="{% url 'contacts' %}">Контакты</a></li>
                     {% endfor %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'api_women' %}">API: Women</a></li>
 
                     {% if user.is_authenticated %}
                         <li class="nav-item"><a class="nav-link" href="{% url 'attendance_list' %}">Журнал</a></li>
 
                         {% if user.is_teacher %}
+                            <li class="nav-item"><a class="nav-link" href="{% url 'teacher_panel' %}">Панель преподавателя</a></li>
                             <li class="nav-item"><a class="nav-link" href="{% url 'teacher_groups' %}">Группы</a></li>
                             <li class="nav-item"><a class="nav-link" href="{% url 'teacher_lessons' %}">Занятия</a></li>
                             <li class="nav-item"><a class="nav-link" href="{% url 'attendance_add' %}">Отметить</a></li>
@@ -44,6 +46,7 @@
                             <li class="nav-item"><a class="nav-link" href="{% url 'subject_group_absences' %}">По дисциплинам</a></li>
                         {% elif user.is_student %}
                             <li class="nav-item"><a class="nav-link" href="{% url 'profile' %}">Мой профиль</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{% url 'my_attendance' %}">Моя посещаемость</a></li>
                             <li class="nav-item"><a class="nav-link" href="{% url 'student_attendance' %}">Посещаемость</a></li>
                         {% endif %}
                     {% endif %}

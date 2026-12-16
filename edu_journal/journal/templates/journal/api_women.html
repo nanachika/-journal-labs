@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Данные API Women{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Данные из API (Women)</h1>
+<p class="text-muted small">Источник: <code>{{ api_url }}</code></p>
+
+{% if error %}
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+{% else %}
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Название</th>
+                    <th>ID категории</th>
+                    <th>Категория</th>
+                    <th>Опубликовано</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in women %}
+                    <tr>
+                        <td>{{ item.id }}</td>
+                        <td>{{ item.title }}</td>
+                        <td>{% if item.cat_id %}{{ item.cat_id }}{% else %}—{% endif %}</td>
+                        <td>{{ item.cat_name|default:'—' }}</td>
+                        <td>{% if item.is_published %}Да{% else %}Нет{% endif %}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5">API вернул пустой список.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% endblock %}

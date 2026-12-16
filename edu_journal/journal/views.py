@@ -4,9 +4,14 @@ from .forms import AttendanceForm, RegisterForm, PeriodForm
 from .models import Attendance, Group, Student
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Count, Q
 from .decorators import teacher_required
 import csv
+import json
+from urllib.error import HTTPError, URLError
+from urllib.request import urlopen
+from django.conf import settings
 from django.core.paginator import Paginator
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
@@ -40,13 +45,16 @@ def register(request):
     if request.method == 'POST':
         form = RegisterForm(request.POST)
         if form.is_valid():
-            user = form.save()
-            if 'group' in form.cleaned_data and form.cleaned_data['group']:
-                Student.objects.create(
-                    name=user.get_full_name() or user.username,
-                    group=form.cleaned_data['group'],
-                    user_profile=user,
-                )
+            with transaction.atomic():
+                user = form.save()
+                if 'group' in form.cleaned_data and form.cleaned_data['group']:
+                    Student.objects.create(
+                        name=user.get_full_name() or user.username,
+                        group=form.cleaned_data['group'],
+                        user_profile=user,
+                        last_name=user.last_name,
+                        first_name=user.first_name,
+                    )
             login(request, user)
             return redirect('home')
     else:
@@ -286,12 +294,17 @@ def export_attendance_csv(request):
         .select_related('student', 'student__group', 'lesson__subject', 'status')
         .order_by('-date', 'student__name', 'pk')
     )
-    response = HttpResponse(content_type='text/csv; charset=utf-8-sig')
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = 'attachment; filename="attendance_export.csv"'
+    # Один BOM в начале файла, чтобы Excel корректно открыл UTF-8.
+    response.write('\ufeff')
 
     def clean_cell(val):
         text = '' if val is None else str(val)
-        return "'" + text if text.startswith(('=', '+', '-', '@')) else text
+        stripped = text.lstrip()
+        if stripped.startswith(('=', '+', '-', '@')) and stripped != '-':
+            return "'" + text
+        return text
 
     writer = csv.writer(response, delimiter=';')
     writer.writerow(['Дата', 'Дисциплина', 'Группа', 'Студент', 'Присутствовал', 'Уточнённый статус'])
@@ -315,3 +328,36 @@ def student_attendance(request):
     )
     page_obj = Paginator(records, 15).get_page(request.GET.get('page'))
     return render(request, 'journal/student_attendance.html', {'page_obj': page_obj, 'menu': menu})
+
+
+def api_women(request):
+    """Страница лабораторной 4: получает список Women из внешнего API."""
+    api_url = getattr(
+        settings,
+        'LAB4_API_URL',
+        'http://127.0.0.1:8001/api/v1/womenlist/',
+    )
+    women = []
+    error = ''
+    try:
+        with urlopen(api_url, timeout=5) as response:
+            payload = response.read().decode('utf-8')
+        data = json.loads(payload)
+        if not isinstance(data, list):
+            raise ValueError('API вернул не список')
+        women = data
+    except (HTTPError, URLError, TimeoutError, ValueError):
+        error = (
+            'Не удалось получить данные из API. '
+            'Убедитесь, что API-сервер запущен и доступен.'
+        )
+    return render(
+        request,
+        'journal/api_women.html',
+        {
+            'women': women,
+            'error': error,
+            'api_url': api_url,
+            'menu': menu,
+        },
+    )

@@ -14,6 +14,15 @@
         <a href="{% url 'teacher_lessons' %}" class="btn btn-outline-secondary btn-sm">Сбросить</a>
     </div>
 </form>
+{% if filter_form.errors %}
+<div class="alert alert-danger">
+    Проверьте параметры фильтра.
+    {{ filter_form.non_field_errors }}
+    {% for field in filter_form %}
+        {% if field.errors %}<div>{{ field.label }}: {{ field.errors }}</div>{% endif %}
+    {% endfor %}
+</div>
+{% endif %}
 
 <div class="table-responsive">
     <table class="table table-hover table-striped align-middle">
