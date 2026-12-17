@@ -155,7 +155,7 @@ def attendance_stats(request):
             ),
         ).order_by('-absences', 'name', 'pk')
     else:
-        # При ошибках валидации периода результаты не выводим.
+        # При ошибках валидации периода результаты не будут
         stats = stats.none()
 
     for student in stats:
@@ -296,7 +296,6 @@ def export_attendance_csv(request):
     )
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = 'attachment; filename="attendance_export.csv"'
-    # Один BOM в начале файла, чтобы Excel корректно открыл UTF-8.
     response.write('\ufeff')
 
     def clean_cell(val):
@@ -331,7 +330,6 @@ def student_attendance(request):
 
 
 def api_women(request):
-    """Страница лабораторной 4: получает список Women из внешнего API."""
     api_url = getattr(
         settings,
         'LAB4_API_URL',
